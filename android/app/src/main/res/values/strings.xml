@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">حجوزات المعمل</string>
+    <string name="title_activity_main">حجوزات المعمل</string>
+    <string name="package_name">com.school.labbookings</string>
+    <string name="custom_url_scheme">com.school.labbookings</string>
+</resources>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حجوزات المعمل</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 760px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header span { font-size: 0.85rem; opacity: 0.9; }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--primary-dark); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 5px; }
+    input[type="text"], input[type="date"] {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.95rem; background: #fff;
+    }
+    input[readonly] { background: #f8fafc; color: var(--muted); }
+
+    .periods-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+    @media (max-width: 480px) { .periods-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .period-btn {
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+      user-select: none;
+    }
+    .period-btn strong { display: block; font-size: 1rem; }
+    .period-btn small { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .period-btn.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .period-btn.selected small { color: #ccfbf1; }
+    .period-btn.booked {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: var(--danger);
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+    .period-btn.booked small { color: #b91c1c; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 10px; padding: 11px 16px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 12px; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline {
+      background: #fff; color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; font-size: 0.85rem;
+    }
+    .btn-del {
+      background: var(--danger-bg); color: var(--danger);
+      padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; border: 1px solid #fecaca;
+      cursor: pointer;
+    }
+
+    .msg {
+      padding: 10px 12px; border-radius: 10px; font-size: 0.9rem;
+      margin-top: 10px; display: none;
+    }
+    .msg.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+    .msg.err { display: block; background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .toolbar input { flex: 1; min-width: 140px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .badge {
+      display: inline-block; background: #e0f2fe; color: #0369a1;
+      padding: 2px 7px; border-radius: 6px; font-size: 0.8rem; margin: 1px 2px; font-weight: 600;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 20px; }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🧪 حجوزات المعمل</h1>
+        <span>يعمل بدون إنترنت • حفظ محلي على الجهاز</span>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-outline" onclick="exportCSV()">📊 تصدير Excel</button>
+        <button class="btn btn-outline" onclick="exportJSON()">💾 نسخ احتياطي</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📥 استعادة</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>إضافة حجز جديد</h2>
+      <div class="grid-2">
+        <div>
+          <label for="dateInput">التاريخ</label>
+          <input type="date" id="dateInput" onchange="onDateChange()" />
+        </div>
+        <div>
+          <label for="dayInput">اليوم (تلقائي)</label>
+          <input type="text" id="dayInput" readonly placeholder="اختر التاريخ" />
+        </div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <label for="teacherInput">اسم المدرس / المادة</label>
+        <input type="text" id="teacherInput" placeholder="مثال: أحلام علوم" />
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label>اختر الحصة أو أكثر (المحجوزة تظهر باللون الأحمر)</label>
+        <div class="periods-grid" id="periodsGrid"></div>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveBooking()">✅ تأكيد الحجز</button>
+      <div id="msgBox" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>سجل الحجوزات (<span id="countLabel">0</span>)</h2>
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="🔍 بحث باسم المدرس أو اليوم..." oninput="renderTable()" />
+        <input type="date" id="filterDate" onchange="renderTable()" />
+        <button class="btn btn-outline" onclick="clearFilters()">الكل</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>اليوم</th>
+              <th>الحصص</th>
+              <th>اسم المدرس</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'lab_bookings_offline_v1';
+    const ALL_PERIODS = ['1', '2', '3a', '3b', '4', '5', '6', '7'];
+    const ARABIC_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    let bookings = loadBookings();
+    let selectedPeriods = [];
+
+    function loadBookings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistBookings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+    }
+
+    function getArabicDay(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return ARABIC_DAYS[dt.getDay()] || '';
+    }
+
+    function setTodayDefault() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      document.getElementById('dateInput').value = `${y}-${m}-${d}`;
+      onDateChange();
+    }
+
+    function onDateChange() {
+      const dateStr = document.getElementById('dateInput').value;
+      document.getElementById('dayInput').value = getArabicDay(dateStr);
+      selectedPeriods = [];
+      renderPeriods();
+    }
+
+    function getBookedMapForDate(dateStr) {
+      const map = {};
+      bookings.forEach(b => {
+        if (b.date === dateStr) {
+          b.periods.forEach(p => {
+            map[p] = b.teacher;
+          });
+        }
+      });
+      return map;
+    }
+
+    function renderPeriods() {
+      const dateStr = document.getElementById('dateInput').value;
+      const bookedMap = getBookedMapForDate(dateStr);
+      const grid = document.getElementById('periodsGrid');
+      grid.innerHTML = '';
+
+      ALL_PERIODS.forEach(p => {
+        const div = document.createElement('div');
+        const bookedBy = bookedMap[p];
+        const isSelected = selectedPeriods.includes(p);
+
+        div.className = 'period-btn' + (bookedBy ? ' booked' : isSelected ? ' selected' : '');
+        div.innerHTML = `<strong>حصة ${p}</strong><small>${bookedBy ? bookedBy : (isSelected ? 'تم الاختيار' : 'متاحة')}</small>`;
+
+        if (!bookedBy) {
+          div.onclick = () => togglePeriod(p);
+        }
+        grid.appendChild(div);
+      });
+    }
+
+    function togglePeriod(p) {
+      if (selectedPeriods.includes(p)) {
+        selectedPeriods = selectedPeriods.filter(x => x !== p);
+      } else {
+        selectedPeriods.push(p);
+      }
+      renderPeriods();
+    }
+
+    function showMsg(text, isError = false) {
+      const box = document.getElementById('msgBox');
+      box.textContent = text;
+      box.className = 'msg ' + (isError ? 'err' : 'ok');
+      setTimeout(() => { box.className = 'msg'; }, 4000);
+    }
+
+    function saveBooking() {
+      const date = document.getElementById('dateInput').value;
+      const day = document.getElementById('dayInput').value;
+      const teacher = document.getElementById('teacherInput').value.trim();
+
+      if (!date) return showMsg('يرجى اختيار التاريخ.', true);
+      if (!teacher) return showMsg('يرجى كتابة اسم المدرس.', true);
+      if (selectedPeriods.length === 0) return showMsg('يرجى اختيار حصة واحدة على الأقل.', true);
+
+      const bookedMap = getBookedMapForDate(date);
+      const conflicts = selectedPeriods.filter(p => bookedMap[p]);
+      if (conflicts.length > 0) {
+        return showMsg(`تعارض في الحصة: ${conflicts.join('، ')}`, true);
+      }
+
+      const ordered = ALL_PERIODS.filter(p => selectedPeriods.includes(p));
+      bookings.unshift({
+        id: Date.now().toString(),
+        date,
+        day,
+        periods: ordered,
+        teacher
+      });
+
+      persistBookings();
+      selectedPeriods = [];
+      document.getElementById('teacherInput').value = '';
+      renderPeriods();
+      renderTable();
+      showMsg('تم حفظ الحجز بنجاح!');
+    }
+
+    function deleteBooking(id) {
+      if (!confirm('هل تريد حذف هذا الحجز؟')) return;
+      bookings = bookings.filter(b => b.id !== id);
+      persistBookings();
+      renderPeriods();
+      renderTable();
+    }
+
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterDate').value = '';
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fDate = document.getElementById('filterDate').value;
+
+      const filtered = bookings.filter(b => {
+        const matchDate = !fDate || b.date === fDate;
+        const matchText = !q || b.teacher.toLowerCase().includes(q) || b.day.includes(q);
+        return matchDate && matchText;
+      });
+
+      document.getElementById('countLabel').textContent = filtered.length;
+      const tbody = document.getElementById('bookingsBody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">لا توجد حجوزات مطابقة</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => `
+        <tr>
+          <td>${b.date}</td>
+          <td>${b.day}</td>
+          <td>${b.periods.map(p => `<span class="badge">${p}</span>`).join('')}</td>
+          <td>${escapeHtml(b.teacher)}</td>
+          <td><button class="btn-del" onclick="deleteBooking('${b.id}')">حذف</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function exportCSV() {
+      if (bookings.length === 0) return showMsg('لا توجد بيانات للتصدير.', true);
+      const header = ['Date', 'الحصة', 'اسم_المدرس', 'اليوم'];
+      const rows = bookings.map(b => [
+        b.date,
+        `"${b.periods.join(' , ')}"`,
+        `"${b.teacher.replace(/"/g, '""')}"`,
+        b.day
+      ].join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      downloadFile(csv, 'Lab_Bookings.csv', 'text/csv;charset=utf-8;');
+    }
+
+    function exportJSON() {
+      downloadFile(JSON.stringify(bookings, null, 2), 'lab_bookings_backup.json', 'application/json');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) throw new Error('تنسيق غير صالح');
+          bookings = data;
+          persistBookings();
+          renderPeriods();
+          renderTable();
+          showMsg('تمت استعادة النسخة الاحتياطية بنجاح!');
+        } catch {
+          showMsg('الملف غير صالح للاستعادة.', true);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    setTodayDefault();
+    renderTable();
+  </script>
+</body>
+</html>
